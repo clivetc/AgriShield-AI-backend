@@ -1,0 +1,45 @@
+export interface RegisterResponse {
+  id: string;
+  email: string;
+}
+
+export interface TokenResponse {
+  access_token: string;
+  token_type: 'bearer';
+}
+
+export interface ScanUploadResponse {
+  scan_id: string;
+  status: 'completed';
+}
+
+export interface ScanDiagnosisResponse {
+  scan_id: string;
+  crop: string;
+  diagnosis: string;
+  confidence: number;
+  recommended_treatment: string;
+  severity: 'low' | 'moderate' | 'high';
+  spread_prediction: string;
+  yield_impact_estimate: string;
+  agronomist_guidance: string;
+  created_at: string;
+}
+
+export interface MarketPriceResponse {
+  crop: string;
+  currency: string;
+  unit: string;
+  price: number;
+  source: string;
+  observed_at: string;
+}
+
+export interface WeatherResponse {
+  location: string;
+  rainfall_probability_percent: number;
+  rainfall_outlook: string;
+  planting_window_guidance: string;
+  is_estimate: true;
+  forecast_generated_at: string;
+}
