@@ -16,6 +16,8 @@ interface ScanUploadInput {
   originalName: string;
   mimeType: string;
   cropHint?: string;
+  latitude?: string;
+  longitude?: string;
   authorization?: string;
 }
 
@@ -38,12 +40,19 @@ export class FastApiProxyService {
     });
   }
 
-  public async postJson<T>(path: string, body: object): Promise<ProxyResponse<T>> {
+  public async postJson<T>(
+    path: string,
+    body: object,
+    options?: { authorization?: string },
+  ): Promise<ProxyResponse<T>> {
     return this.request<T>({
       method: 'POST',
       url: path,
       data: body,
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...this.authorizationHeaders(options?.authorization),
+      },
     });
   }
 
@@ -64,6 +73,12 @@ export class FastApiProxyService {
     });
     if (input.cropHint?.trim()) {
       form.append('crop_hint', input.cropHint.trim());
+    }
+    if (input.latitude !== undefined) {
+      form.append('latitude', input.latitude);
+    }
+    if (input.longitude !== undefined) {
+      form.append('longitude', input.longitude);
     }
 
     return this.request<T>({

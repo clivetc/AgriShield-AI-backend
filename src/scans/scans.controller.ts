@@ -15,7 +15,11 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { sendProxyResponse } from '../common/http/proxy-response';
-import type { ScanDiagnosisResponse, ScanUploadResponse } from '../common/types/fastapi-contracts.type';
+import type {
+  ScanDiagnosisResponse,
+  ScanSummaryResponse,
+  ScanUploadResponse,
+} from '../common/types/fastapi-contracts.type';
 import { FastApiProxyService } from '../fastapi/fastapi-proxy.service';
 
 @Controller('scans')
@@ -28,6 +32,8 @@ export class ScansController {
   public async createScan(
     @UploadedFile() photo: Express.Multer.File | undefined,
     @Body('crop_hint') cropHint: unknown,
+    @Body('latitude') latitude: unknown,
+    @Body('longitude') longitude: unknown,
     @Headers('authorization') authorization: string | undefined,
     @Res({ passthrough: true }) response: Response,
   ): Promise<ScanUploadResponse> {
@@ -37,12 +43,31 @@ export class ScansController {
     if (cropHint !== undefined && typeof cropHint !== 'string') {
       throw new BadRequestException({ detail: 'crop_hint must be a string.' });
     }
+    if (latitude !== undefined && typeof latitude !== 'string') {
+      throw new BadRequestException({ detail: 'latitude must be a string.' });
+    }
+    if (longitude !== undefined && typeof longitude !== 'string') {
+      throw new BadRequestException({ detail: 'longitude must be a string.' });
+    }
 
     const proxied = await this.fastApiProxy.postScan<ScanUploadResponse>({
       buffer: photo.buffer,
       originalName: photo.originalname,
       mimeType: photo.mimetype,
       cropHint,
+      latitude,
+      longitude,
+      authorization,
+    });
+    return sendProxyResponse(response, proxied);
+  }
+
+  @Get()
+  public async listScans(
+    @Headers('authorization') authorization: string | undefined,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<ScanSummaryResponse[]> {
+    const proxied = await this.fastApiProxy.get<ScanSummaryResponse[]>('/scans', {
       authorization,
     });
     return sendProxyResponse(response, proxied);
@@ -54,9 +79,12 @@ export class ScansController {
     @Headers('authorization') authorization: string | undefined,
     @Res({ passthrough: true }) response: Response,
   ): Promise<ScanDiagnosisResponse> {
-    const proxied = await this.fastApiProxy.get<ScanDiagnosisResponse>(`/scans/${encodeURIComponent(id)}`, {
-      authorization,
-    });
+    const proxied = await this.fastApiProxy.get<ScanDiagnosisResponse>(
+      `/scans/${encodeURIComponent(id)}`,
+      {
+        authorization,
+      },
+    );
     return sendProxyResponse(response, proxied);
   }
 }

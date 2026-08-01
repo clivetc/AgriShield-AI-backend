@@ -1,11 +1,18 @@
 import { Body, Controller, Post, Res } from '@nestjs/common';
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
 import type { RegisterResponse, TokenResponse } from '../common/types/fastapi-contracts.type';
 import { FastApiProxyService, ProxyResponse } from '../fastapi/fastapi-proxy.service';
 import { LoginDto } from './dto/login.dto';
+import { RefreshDto } from './dto/refresh.dto';
 import { RegisterDto } from './dto/register.dto';
 
+// Auth is a brute-force target: cap to 10 attempts/minute per client on top of the
+// global limit.
 @Controller('auth')
+@UseGuards(ThrottlerGuard)
+@Throttle({ default: { ttl: 60_000, limit: 10 } })
 export class AuthController {
   public constructor(private readonly fastApiProxy: FastApiProxyService) {}
 
@@ -32,6 +39,15 @@ export class AuthController {
     this.appendOptionalFormValue(form, 'client_secret', body.client_secret);
 
     const proxied = await this.fastApiProxy.postForm<TokenResponse>('/auth/login', form);
+    return this.send(response, proxied);
+  }
+
+  @Post('refresh')
+  public async refresh(
+    @Body() body: RefreshDto,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<TokenResponse> {
+    const proxied = await this.fastApiProxy.postJson<TokenResponse>('/auth/refresh', body);
     return this.send(response, proxied);
   }
 
